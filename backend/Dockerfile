@@ -68,9 +68,9 @@ WORKDIR /app
 COPY package*.json ./
 COPY backend/package*.json ./backend/
 
-# Install production dependencies only
-RUN npm ci --only=production && \
-    cd backend && npm ci --only=production
+# Install all dependencies (including dev for build tools)
+RUN npm ci && \
+    cd backend && npm ci
 
 # Copy backend source
 COPY backend/src ./backend/src
@@ -96,9 +96,9 @@ RUN apk add --no-cache curl
 
 # Copy package files
 COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/backend/package*.json ./backend/
 COPY --from=builder /app/backend/dist ./backend/dist
-COPY --from=builder /app/backend/node_modules ./backend/node_modules
 
 USER nestjs
 
