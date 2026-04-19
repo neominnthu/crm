@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crm-backend-staging
+  namespace: crm-staging
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: crm-backend
+      env: staging
+  template:
+    metadata:
+      labels:
+        app: crm-backend
+        env: staging
+    spec:
+      containers:
+      - name: backend
+        image: your-registry/crm-backend:latest
+        env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-staging
+              key: NODE_ENV
+        - name: DATABASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-staging
+              key: DATABASE_URL
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-staging
+              key: JWT_SECRET
+        - name: ACTOR_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-staging
+              key: ACTOR_JWT_SECRET
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-staging
+              key: OPENAI_API_KEY
+        ports:
+        - containerPort: 3000
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crm-backend-staging
+  namespace: crm-staging
+spec:
+  selector:
+    app: crm-backend
+    env: staging
+  ports:
+  - port: 3000
+    targetPort: 3000
+  type: ClusterIP

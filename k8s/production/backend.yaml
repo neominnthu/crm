@@ -1,0 +1,154 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crm-backend-production-blue
+  namespace: crm-production
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: crm-backend
+      env: production
+      version: blue
+  template:
+    metadata:
+      labels:
+        app: crm-backend
+        env: production
+        version: blue
+    spec:
+      containers:
+      - name: backend
+        image: your-registry/crm-backend:v1.0.0
+        env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-production
+              key: NODE_ENV
+        - name: DATABASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-production
+              key: DATABASE_URL
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-production
+              key: JWT_SECRET
+        - name: ACTOR_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-production
+              key: ACTOR_JWT_SECRET
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-production
+              key: OPENAI_API_KEY
+        ports:
+        - containerPort: 3000
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crm-backend-production-green
+  namespace: crm-production
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: crm-backend
+      env: production
+      version: green
+  template:
+    metadata:
+      labels:
+        app: crm-backend
+        env: production
+        version: green
+    spec:
+      containers:
+      - name: backend
+        image: your-registry/crm-backend:v1.0.0
+        env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-production
+              key: NODE_ENV
+        - name: DATABASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-production
+              key: DATABASE_URL
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-production
+              key: JWT_SECRET
+        - name: ACTOR_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-production
+              key: ACTOR_JWT_SECRET
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: crm-secrets-production
+              key: OPENAI_API_KEY
+        ports:
+        - containerPort: 3000
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crm-backend-production
+  namespace: crm-production
+spec:
+  selector:
+    app: crm-backend
+    env: production
+    version: blue
+  ports:
+  - port: 3000
+    targetPort: 3000
+  type: ClusterIP

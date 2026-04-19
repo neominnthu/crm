@@ -1,0 +1,1104 @@
+openapi: 3.0.3
+info:
+  title: CRM API
+  description: Fully customizable, modular CRM application API
+  version: 1.0.0
+  contact:
+    name: CRM Support
+    email: support@crm.local
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://api.crm.local/api
+    description: Production server
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Check if the API is running and healthy
+      tags:
+        - Health
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+                  timestamp:
+                    type: string
+                    format: date-time
+                  service:
+                    type: string
+                    example: "crm-backend"
+                  version:
+                    type: string
+                    example: "1.0.0"
+
+  /health/ready:
+    get:
+      summary: Readiness check endpoint
+      description: Check if the API is ready to serve requests
+      tags:
+        - Health
+      responses:
+        '200':
+          description: API is ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ready"
+                  timestamp:
+                    type: string
+                    format: date-time
+                  checks:
+                    type: object
+                    properties:
+                      database:
+                        type: string
+                        example: "ok"
+                      cache:
+                        type: string
+                        example: "ok"
+                      external_services:
+                        type: string
+                        example: "ok"
+
+  /auth/login:
+    post:
+      summary: User login
+      description: Authenticate user and return JWT token
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "admin@default.local"
+                password:
+                  type: string
+                  format: password
+                  example: "admin123"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  message:
+                    type: string
+                    example: "Unauthorized"
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  message:
+                    type: array
+                    items:
+                      type: string
+                    example: ["email must be an email", "password should not be empty"]
+
+  /auth/register:
+    post:
+      summary: User registration
+      description: Register a new user account
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - tenantId
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+                password:
+                  type: string
+                  format: password
+                  minLength: 6
+                  example: "password123"
+                firstName:
+                  type: string
+                  example: "John"
+                lastName:
+                  type: string
+                  example: "Doe"
+                tenantId:
+                  type: string
+                  format: uuid
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "User registered successfully"
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                        format: email
+                      tenantId:
+                        type: string
+                        format: uuid
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  message:
+                    type: array
+                    items:
+                      type: string
+                    example: ["email must be an email"]
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 409
+                  message:
+                    type: string
+                    example: "User already exists"
+
+  /metadata/entities:
+    get:
+      summary: Get all entities
+      description: Retrieve all metadata entities for the current tenant
+      tags:
+        - Metadata
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of entities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EntityMetadata'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  message:
+                    type: string
+                    example: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  message:
+                    type: string
+                    example: "Forbidden resource"
+
+    post:
+      summary: Create entity
+      description: Create a new metadata entity
+      tags:
+        - Metadata
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  example: "contact"
+                description:
+                  type: string
+                  example: "Customer contact information"
+      responses:
+        '201':
+          description: Entity created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entity'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  message:
+                    type: array
+                    items:
+                      type: string
+                    example: ["name should not be empty"]
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - requires admin role
+
+  /metadata/entities/{entityId}/fields:
+    post:
+      summary: Add field to entity
+      description: Add a new field to an existing entity
+      tags:
+        - Metadata
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Entity ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - type
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  example: "email"
+                type:
+                  type: string
+                  enum: [string, number, boolean, date, enum, relation, jsonb]
+                  example: "string"
+                required:
+                  type: boolean
+                  default: false
+                  example: true
+                defaultValue:
+                  type: string
+                  example: null
+                validationRules:
+                  type: object
+                  example: {"min_length": 5, "max_length": 255}
+                displayOrder:
+                  type: integer
+                  minimum: 0
+                  example: 1
+      responses:
+        '201':
+          description: Field created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Field'
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - requires admin role
+        '404':
+          description: Entity not found
+
+  /entities/{entityType}:
+    get:
+      summary: Get entities
+      description: Retrieve entities of a specific type with optional filtering
+      tags:
+        - Entities
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Entity type (e.g., contact, lead)
+          example: contact
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search term to filter entities
+          example: john
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+          description: Maximum number of entities to return
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Number of entities to skip
+      responses:
+        '200':
+          description: List of entities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DynamicEntity'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Entity type not found
+
+    post:
+      summary: Create entity
+      description: Create a new entity instance
+      tags:
+        - Entities
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Entity type (e.g., contact, lead)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Dynamic fields based on entity metadata
+              example:
+                first_name: "John"
+                last_name: "Doe"
+                email: "john@example.com"
+                phone: "+1234567890"
+      responses:
+        '201':
+          description: Entity created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DynamicEntity'
+        '400':
+          description: Bad request - validation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  message:
+                    type: string
+                    example: "Validation failed: first_name: Required field is missing"
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+
+  /entities/{entityType}/{id}:
+    get:
+      summary: Get entity by ID
+      description: Retrieve a specific entity by its ID
+      tags:
+        - Entities
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Entity type
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Entity ID
+      responses:
+        '200':
+          description: Entity found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DynamicEntity'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Entity not found
+
+    put:
+      summary: Update entity
+      description: Update an existing entity
+      tags:
+        - Entities
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Entity type
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Entity ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Partial entity data for update
+              example:
+                phone: "+1987654321"
+                status: "active"
+      responses:
+        '200':
+          description: Entity updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DynamicEntity'
+        '400':
+          description: Bad request - validation failed
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Entity not found
+
+    delete:
+      summary: Delete entity
+      description: Delete an entity by ID
+      tags:
+        - Entities
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Entity type
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Entity ID
+      responses:
+        '200':
+          description: Entity deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Entity deleted successfully"
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Entity not found
+
+  /audit/history/{entityType}/{entityId}:
+    get:
+      summary: Get entity change history
+      description: Retrieve the audit history for a specific entity
+      tags:
+        - Audit
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Entity type
+        - name: entityId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Entity ID
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+          description: Maximum number of history records to return
+      responses:
+        '200':
+          description: Audit history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditLog'
+                  count:
+                    type: integer
+                    example: 5
+                  entity:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                        example: "contact"
+                      id:
+                        type: string
+                        format: uuid
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - requires admin role
+
+  /audit/logs:
+    get:
+      summary: Get audit logs
+      description: Retrieve audit logs with optional filtering
+      tags:
+        - Audit
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entityType
+          in: query
+          schema:
+            type: string
+          description: Filter by entity type
+        - name: userId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by user ID
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+          description: Maximum number of logs to return
+      responses:
+        '200':
+          description: Audit logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditLog'
+                  count:
+                    type: integer
+                    example: 25
+                  filters:
+                    type: object
+                    properties:
+                      entityType:
+                        type: string
+                        example: "contact"
+                      userId:
+                        type: string
+                        example: "all"
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - requires admin role
+
+  /workflows:
+    get:
+      summary: Get workflows
+      description: Retrieve all workflows for the current tenant
+      tags:
+        - Workflows
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of workflows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Workflow'
+        '401':
+          description: Unauthorized
+
+    post:
+      summary: Create workflow
+      description: Create a new workflow
+      tags:
+        - Workflows
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - entity_type
+                - trigger_type
+              properties:
+                name:
+                  type: string
+                  example: "Lead Qualification"
+                description:
+                  type: string
+                  example: "Automatically qualify leads based on criteria"
+                entity_type:
+                  type: string
+                  example: "lead"
+                trigger_type:
+                  type: string
+                  enum: [manual, create, update, delete, timer]
+                  example: "create"
+                trigger_config:
+                  type: object
+                  example: {"field": "budget", "operator": ">", "value": 10000}
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                  example: [{"field": "status", "operator": "=", "value": "new"}]
+                actions:
+                  type: array
+                  items:
+                    type: object
+                  example: [{"type": "update_record", "config": {"status": "qualified"}}]
+                priority:
+                  type: integer
+                  minimum: 0
+                  default: 0
+                  example: 1
+                max_retries:
+                  type: integer
+                  minimum: 0
+                  default: 3
+                  example: 3
+      responses:
+        '201':
+          description: Workflow created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+
+  /ai/analyze:
+    post:
+      summary: Analyze entity data
+      description: Use AI to analyze entity data and provide insights
+      tags:
+        - AI
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - entityType
+                - tenantId
+                - data
+              properties:
+                entityType:
+                  type: string
+                  example: "contact"
+                tenantId:
+                  type: string
+                  format: uuid
+                data:
+                  type: array
+                  items:
+                    type: object
+                  description: Array of entity records to analyze
+      responses:
+        '200':
+          description: AI analysis results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  insights:
+                    type: string
+                    example: "Key insights about your contact data..."
+                  recommendations:
+                    type: array
+                    items:
+                      type: string
+                    example: ["Consider segmenting contacts by industry", "Focus on high-value accounts"]
+                  workflow_suggestions:
+                    type: array
+                    items:
+                      type: string
+                    example: ["Create automated follow-up workflow for new contacts"]
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '500':
+          description: AI service error
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Entity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenant_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        is_active:
+          type: boolean
+        is_custom:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Field:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        entity_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+          enum: [string, number, boolean, date, enum, relation, jsonb]
+        required:
+          type: boolean
+        default_value:
+          type: string
+        validation_rules:
+          type: object
+        display_order:
+          type: integer
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    EntityMetadata:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldMetadata'
+        relationships:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelationshipMetadata'
+
+    FieldMetadata:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+        required:
+          type: boolean
+        defaultValue:
+          type: string
+        validationRules:
+          type: object
+        displayOrder:
+          type: integer
+
+    RelationshipMetadata:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fromEntityId:
+          type: string
+          format: uuid
+        toEntityId:
+          type: string
+          format: uuid
+        fromEntityName:
+          type: string
+        toEntityName:
+          type: string
+        type:
+          type: string
+          enum: [many-to-one, one-to-many, many-to-many]
+        foreignKeyName:
+          type: string
+
+    DynamicEntity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenant_id:
+          type: string
+          format: uuid
+        entity_type:
+          type: string
+        data:
+          type: object
+          description: Dynamic fields based on entity metadata
+          example:
+            first_name: "John"
+            last_name: "Doe"
+            email: "john@example.com"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        entity_type:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [CREATE, UPDATE, DELETE]
+        before_values:
+          type: object
+        after_values:
+          type: object
+        changed_fields:
+          type: array
+          items:
+            type: string
+        comment:
+          type: string
+        ip_address:
+          type: string
+        user_agent:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Workflow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        entity_type:
+          type: string
+        trigger_type:
+          type: string
+        trigger_config:
+          type: object
+        conditions:
+          type: array
+          items:
+            type: object
+        actions:
+          type: array
+          items:
+            type: object
+        is_active:
+          type: boolean
+        priority:
+          type: integer
+        error_handling:
+          type: string
+        max_retries:
+          type: integer
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time

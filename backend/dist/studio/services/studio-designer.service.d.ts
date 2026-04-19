@@ -1,0 +1,36 @@
+import { Repository } from 'typeorm';
+import { MetadataEntity } from '../../entities/metadata-entity.entity';
+import { MetadataField } from '../../entities/metadata-field.entity';
+import { MetadataRelationship } from '../../entities/metadata-relationship.entity';
+import { MetadataRegistryService } from '../../orm/metadata-registry.service';
+import { EventBusService } from '../../events/event-bus.service';
+import { CreateEntitySchemaDto, UpdateEntitySchemaDto, FieldDefinitionDto, RelationshipDefinitionDto, JsonPatchOperation } from '../dtos/entity-schema.dto';
+export declare class StudioDesignerService {
+    private readonly metadataEntityRepo;
+    private readonly metadataFieldRepo;
+    private readonly metadataRelationshipRepo;
+    private readonly metadataRegistry;
+    private readonly eventBus;
+    private readonly logger;
+    constructor(metadataEntityRepo: Repository<MetadataEntity>, metadataFieldRepo: Repository<MetadataField>, metadataRelationshipRepo: Repository<MetadataRelationship>, metadataRegistry: MetadataRegistryService, eventBus: EventBusService);
+    createEntitySchema(tenantId: string, dto: CreateEntitySchemaDto): Promise<MetadataEntity>;
+    updateEntitySchema(tenantId: string, entityType: string, dto: UpdateEntitySchemaDto): Promise<MetadataEntity>;
+    deleteEntitySchema(tenantId: string, entityType: string): Promise<void>;
+    getEntitySchema(tenantId: string, entityType: string): Promise<MetadataEntity>;
+    listEntitySchemas(tenantId: string): Promise<MetadataEntity[]>;
+    addField(tenantId: string, entityType: string, fieldDto: FieldDefinitionDto): Promise<MetadataField>;
+    updateField(tenantId: string, entityType: string, fieldName: string, updateDto: Partial<FieldDefinitionDto>): Promise<MetadataField>;
+    removeField(tenantId: string, entityType: string, fieldName: string): Promise<void>;
+    createRelationship(tenantId: string, dto: RelationshipDefinitionDto): Promise<MetadataRelationship>;
+    applyViewPatches(baseView: Record<string, any>, patches: JsonPatchOperation[]): Record<string, any>;
+    private applyPatchOperation;
+    private addAtPath;
+    private removeAtPath;
+    private replaceAtPath;
+    private moveAtPath;
+    private copyAtPath;
+    private testAtPath;
+    private getAtPath;
+    private validateEntityName;
+    private validateFieldName;
+}

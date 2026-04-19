@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crm-frontend-staging
+  namespace: crm-staging
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: crm-frontend
+      env: staging
+  template:
+    metadata:
+      labels:
+        app: crm-frontend
+        env: staging
+    spec:
+      containers:
+      - name: frontend
+        image: your-registry/crm-frontend:latest
+        env:
+        - name: REACT_APP_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-staging
+              key: REACT_APP_API_URL
+        ports:
+        - containerPort: 80
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crm-frontend-staging
+  namespace: crm-staging
+spec:
+  selector:
+    app: crm-frontend
+    env: staging
+  ports:
+  - port: 80
+    targetPort: 80
+  type: LoadBalancer

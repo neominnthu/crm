@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crm-config-production
+  namespace: crm-production
+data:
+  NODE_ENV: "production"
+  REACT_APP_API_URL: "http://crm-backend-production:3000"
+  DATABASE_URL: "postgresql://crm_user:secure_password_prod@postgres-production:5432/crm_prod"

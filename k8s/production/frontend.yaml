@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crm-frontend-production-blue
+  namespace: crm-production
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: crm-frontend
+      env: production
+      version: blue
+  template:
+    metadata:
+      labels:
+        app: crm-frontend
+        env: production
+        version: blue
+    spec:
+      containers:
+      - name: frontend
+        image: your-registry/crm-frontend:v1.0.0
+        env:
+        - name: REACT_APP_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-production
+              key: REACT_APP_API_URL
+        ports:
+        - containerPort: 80
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crm-frontend-production-green
+  namespace: crm-production
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: crm-frontend
+      env: production
+      version: green
+  template:
+    metadata:
+      labels:
+        app: crm-frontend
+        env: production
+        version: green
+    spec:
+      containers:
+      - name: frontend
+        image: your-registry/crm-frontend:v1.0.0
+        env:
+        - name: REACT_APP_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: crm-config-production
+              key: REACT_APP_API_URL
+        ports:
+        - containerPort: 80
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crm-frontend-production
+  namespace: crm-production
+spec:
+  selector:
+    app: crm-frontend
+    env: production
+    version: blue
+  ports:
+  - port: 80
+    targetPort: 80
+  type: LoadBalancer
