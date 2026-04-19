@@ -1,0 +1,83 @@
+# Testing Environment - CI/CD & Test Automation
+# Usage: docker-compose -f docker-compose.test.yml up
+# or: docker-compose -f docker-compose.test.yml run backend npm test
+
+services:
+  postgres-test:
+    image: postgres:15-alpine
+    container_name: crm-postgres-test
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_DB: crm_test
+    ports:
+      - "5433:5432"  # Different port to avoid conflicts
+    tmpfs:
+      - /var/lib/postgresql/data  # Use tmpfs for faster tests
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - crm-test-network
+
+  backend-test:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: testing
+    container_name: crm-backend-test
+    environment:
+      NODE_ENV: test
+      DEBUG: "app:*"
+      DATABASE_URL: postgresql://postgres:test_password@postgres-test:5432/crm_test
+      JWT_SECRET: test-jwt-secret-minimum-32-chars-required-for-testing
+      ACTOR_JWT_SECRET: test-actor-secret-minimum-32-chars-required-testing
+      CORS_ORIGINS: http://localhost:5173
+      OPENAI_API_KEY: sk-test-api-key-not-real
+      JEST_WORKER_ID: 1
+      PORT: 3000
+    ports:
+      - "3001:3000"  # Different port
+    volumes:
+      - ./backend:/app/backend
+      - backend_node_modules_test:/app/backend/node_modules
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    networks:
+      - crm-test-network
+    stdin_open: true
+    tty: true
+    # Test command runs automatically - override if needed
+    command: npm test -- --coverage --watchAll=false
+
+  frontend-test:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: testing
+    container_name: crm-frontend-test
+    environment:
+      VITE_API_BASE_URL: http://localhost:3001/api
+      VITE_MODE: test
+    ports:
+      - "5174:5173"  # Different port
+    volumes:
+      - ./frontend:/app/frontend
+      - frontend_node_modules_test:/app/frontend/node_modules
+    depends_on:
+      backend-test:
+        condition: service_healthy
+    networks:
+      - crm-test-network
+    command: npm run test:unit
+
+volumes:
+  backend_node_modules_test:
+  frontend_node_modules_test:
+
+networks:
+  crm-test-network:
+    driver: bridge
